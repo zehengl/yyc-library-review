@@ -16,3 +16,29 @@ To ensure higher accuracy, it is best practice to tag your returned books as soo
 
 > Word Cloud of Titles
 > ![Example 2](./example2.png)
+
+## How to use
+
+First, grab the repository
+
+    git clone https://github.com/zehengl/yyc-library-review.git
+    cd yyc-library-review
+
+Second, create a `.env` file to configure the [Calgary Public Library][1] account.
+
+    touch .env
+
+```text
+cpl_username=...
+cpl_password=...
+```
+
+Then, install and execute
+
+    python -m venv .venv
+    .venv\Scripts\activate
+    python -m pip install -U pip
+    pip install -r requirements.txt
+    python extract.py
+
+[1]: https://calgarylibrary.ca

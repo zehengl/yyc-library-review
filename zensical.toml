@@ -8,14 +8,25 @@ repo_url = "https://github.com/zehengl/yyc-library-review"
 minify_html = true
 minify_css = true
 
+[project.plugins.glightbox]
+auto = true
+auto_caption = false
+caption_position = "bottom"
+
 [project.plugins.git-revision-date-localized]
 type = "timeago"
 enable_creation_date = true
+fallback_to_build_date = true
 
 [project.theme]
 variant = "classic"
 font.text = "Roboto"
-features = ["header.autohide", "navigation.top", "navigation.footer"]
+features = [
+  "header.autohide",
+  "navigation.top",
+  "navigation.footer",
+  "content.code.copy",
+]
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
@@ -37,11 +48,6 @@ primary = "pink"
 accent = "pink"
 toggle.icon = "material/toggle-switch-off-outline"
 toggle.name = "Switch to light mode"
-
-[project.plugins.glightbox]
-auto = true
-auto_caption = false
-caption_position = "bottom"
 
 [project.markdown_extensions]
 def_list = {}

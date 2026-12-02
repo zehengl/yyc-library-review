@@ -28,6 +28,6 @@ Then, install and execute
 
 ## Docs
 
-    mkdocs serve
+    zensical serve
 
 [1]: https://calgarylibrary.ca
