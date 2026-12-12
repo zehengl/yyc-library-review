@@ -120,7 +120,7 @@ if cutoff_year:
 
 # %%
 summary1 = df.groupby(df["added date"].dt.year).count()[["title"]].reset_index()
-summary1.columns = ["added year", "# of titles"]
+summary1.columns = ["added year", "# of books"]
 summary1.to_csv(output / "summary-all-by-year.csv", index=False)
 summary1
 
@@ -128,7 +128,7 @@ summary1
 current_year = df["added date"].dt.year.max()
 current = df[df["added date"].dt.year == current_year]
 summary2 = current.groupby(df["added date"].dt.month).count()[["title"]].reset_index()
-summary2.columns = ["added month", "# of titles"]
+summary2.columns = ["added month", "# of books"]
 max_month = summary2["added month"].max()
 missing_months = [
     i for i in range(1, max_month + 1) if i not in summary2["added month"].tolist()
@@ -137,19 +137,19 @@ summary2 = pd.concat(
     [
         summary2,
         pd.DataFrame(
-            {"added month": missing_months, "# of titles": [0] * len(missing_months)}
+            {"added month": missing_months, "# of books": [0] * len(missing_months)}
         ),
     ],
 ).sort_values(["added month"])
 summary2["added month"] = summary2["added month"].astype(int)
-summary2["# of titles"] = summary2["# of titles"].astype(int)
+summary2["# of books"] = summary2["# of books"].astype(int)
 summary2.to_csv(output / f"summary-{current_year}-by-month.csv", index=False)
 summary2
 
 # %%
 summary3 = current.groupby(df["author"]).count()[["title"]].reset_index()
-summary3.columns = ["author", "# of titles"]
-summary3 = summary3.sort_values("# of titles", ascending=False).reset_index(drop=True)
+summary3.columns = ["author", "# of books"]
+summary3 = summary3.sort_values("# of books", ascending=False).reset_index(drop=True)
 summary3.to_csv(output / f"summary-{current_year}-by-author.csv", index=False)
 summary3
 
@@ -171,34 +171,47 @@ pal = [sns.color_palette("Reds_r", summary1.shape[0])[-1]] * (summary1.shape[0] 
 ax = sns.barplot(
     data=summary1,
     x="added year",
-    y="# of titles",
+    y="# of books",
     palette=pal,
     hue="added year",
+    legend=False,
     ax=ax1,
 )
-total = summary1["# of titles"].iloc[-1]
+max_books = summary1["# of books"].max()
+for bar in ax.patches:
+    if bar.get_height() == max_books:
+        ax.annotate(
+            f"{max_books}",
+            (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+            xytext=(0, 3),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+        )
+ax.margins(y=0.15)
+total = summary1["# of books"].iloc[-1]
 ax.set_xlabel("Year")
 ax.set_title(f"I read {total} new books in {year}", {"fontsize": 14})
 ax.yaxis.set_major_locator(MaxNLocator(integer=True))
 
 # ax2
-num_palettes = summary2["# of titles"].shape[0]
+num_palettes = summary2["# of books"].shape[0]
 ax = sns.barplot(
     data=summary2,
     x="added month",
-    y="# of titles",
+    y="# of books",
     palette=sns.color_palette("Reds_r", num_palettes),
-    hue="# of titles",
-    hue_order=summary2["# of titles"].sort_values(ascending=False).values,
+    hue="# of books",
+    hue_order=summary2["# of books"].sort_values(ascending=False).values,
     ax=ax2,
 )
 month = calendar.month_name[
-    summary2[summary2["# of titles"] == summary2["# of titles"].max()][
+    summary2[summary2["# of books"] == summary2["# of books"].max()][
         "added month"
     ].iloc[0]
 ]
 ax.set_xlabel("Month")
-ax.set_title(f"I read the most in {month}", {"fontsize": 14})
+ax.set_title(f"My busiest reading month was {month}", {"fontsize": 14})
 ax.yaxis.set_major_locator(MaxNLocator(integer=True))
 if move_legend_outside:
     sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1))
@@ -208,34 +221,41 @@ num_authors = min(12, summary3["author"].nunique())
 ax = sns.barplot(
     data=summary3.head(num_authors),
     x="author",
-    y="# of titles",
+    y="# of books",
     palette=sns.color_palette("Reds_r", num_authors),
-    hue_order=summary3["# of titles"]
+    hue_order=summary3["# of books"]
     .sort_values(ascending=False)
     .head(num_authors)
     .values,
-    hue="# of titles",
+    hue="# of books",
     ax=ax3,
 )
-author = summary3.head(1)["author"].iloc[0]
-ax.set_title(f"I read the most by {author}", {"fontsize": 14})
+top_author = summary3.head(1).iloc[0]
+author = top_author["author"]
+book_count = top_author["# of books"]
+book_word = "book" if book_count == 1 else "books"
+ax.set_title(
+    f"I read {book_count} {book_word} by {author}, more than any other author",
+    {"fontsize": 14},
+)
 ax.tick_params(axis="x", labelrotation=30, labelsize=9)
 ax.set_xlabel(f"Top {num_authors} Authors")
 ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+if move_legend_outside:
+    sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1))
 fig.savefig(output / f"year-end-review-{year}.png", bbox_inches="tight", dpi=300)
 
 # %%
-current["subtitle"] = current["subtitle"].fillna("")
 text = "\n".join(
-    current.apply(
-        lambda row: f"{row['title']} {row['subtitle']}",
-        axis=1,
-    )
-)
+    current[["title", "subtitle"]].fillna("").agg(" ".join, axis=1)
+).replace("’", "'")
 wordcloud = WordCloud(
     background_color="white",
-    stopwords=STOPWORDS | {"vol"},
+    stopwords=STOPWORDS | {"book", "books", "graphic", "novel", "vol", "volume"},
     max_words=max_words,
+    regexp=r"[^\W\d_]+(?:'[^\W\d_]+)*",
+    min_word_length=2,
+    collocations=True,
 ).generate(text)
 fig = plt.figure()
 plt.imshow(wordcloud, interpolation="bilinear")
