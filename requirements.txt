@@ -1,7 +1,7 @@
 pandas==3.1.2
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 seaborn==0.13.2
-seleniumbase==4.60.4
+seleniumbase==4.60.5
 tqdm==4.70.2
 unidecode==1.4.0
 wordcloud==1.9.6
